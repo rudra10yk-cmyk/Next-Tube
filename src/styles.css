@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap');
+*{box-sizing:border-box}body{margin:0;background:#f5f4fb;color:#17142f;font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+a{color:#3b30d0}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;background:#3b30d0}
+header a{color:#fff;text-decoration:none}.logo{font-size:26px;font-weight:700;color:#ffc43d!important}header form{flex:1;min-width:180px;margin:0}nav{display:flex;gap:14px}
+main{max-width:1100px;margin:auto;padding:16px}form{display:grid;gap:10px;max-width:480px;margin-bottom:16px}
+input,textarea,button{font:inherit;padding:10px 14px;border:1px solid #bbb7dd;border-radius:8px;width:100%}
+button{width:auto;background:#17142f;color:#fff;cursor:pointer}button.plain{background:none;color:#3b30d0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px 16px;margin-top:16px}
+.card{display:grid;text-decoration:none;color:inherit}video{width:100%;aspect-ratio:16/9;background:#17142f;border-radius:14px 14px 14px 0}
+.watch{max-width:860px;margin:auto}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;overflow-wrap:anywhere}

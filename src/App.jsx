@@ -1,0 +1,174 @@
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
+
+const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+const url = p => db.storage.from('videos').getPublicUrl(p).data.publicUrl
+const go = h => { location.hash = h }
+const run = async q => { const r = await q; if (r.error) alert(r.error.message); return !r.error }
+const form = e => { e.preventDefault(); return Object.fromEntries(new FormData(e.target)) }
+
+function useData(fn, key) {
+  const [data, set] = useState(), [n, setN] = useState(0)
+  useEffect(() => { let on = true; fn().then(d => on && set(d)); return () => { on = false } }, [key, n])
+  return [data, () => setN(x => x + 1)]
+}
+const rows = async q => { const { data, error } = await q; if (error) console.error(error); return data || [] }
+const one = async q => (await q.maybeSingle()).data
+
+function Grid({ q, id }) {
+  const [v] = useData(() => rows(q(db.from('feed').select('*').eq('hidden', false)).limit(24)), id)
+  if (!v) return <p>Loading…</p>
+  if (!v.length) return <p>No videos here yet. <a href="#/upload">Upload one.</a></p>
+  return <div className="grid">{v.map(x => <a key={x.id} href={'#/v/' + x.id} className="card">
+    <video src={url(x.path) + '#t=0.5'} preload="metadata" muted playsInline />
+    <b>{x.title}</b><small>{x.channel}, {x.views} views, {x.likes} likes</small></a>)}</div>
+}
+
+function Auth() {
+  const [join, setJoin] = useState(false)
+  const submit = async e => {
+    const f = form(e)
+    const ok = await run(join ? db.auth.signUp({ ...f, options: { emailRedirectTo: location.origin } }) : db.auth.signInWithPassword(f))
+    if (ok) { if (join) alert('Account created. If asked, confirm your email.'); go('/') }
+  }
+  return <form onSubmit={submit}><h1>{join ? 'Create account' : 'Log in'}</h1>
+    <input name="email" type="email" placeholder="Email" required />
+    <input name="password" type="password" placeholder="Password" minLength="8" required />
+    <button>{join ? 'Create account' : 'Log in'}</button>
+    <button type="button" className="plain" onClick={() => setJoin(!join)}>{join ? 'I have an account' : 'I’m new here'}</button></form>
+}
+
+function Upload({ me }) {
+  const [ch, reload] = useData(() => one(db.from('channels').select('*').eq('owner', me.id)), me.id)
+  const [busy, setBusy] = useState(false)
+  if (ch === undefined) return <p>Loading…</p>
+  if (!ch) return <form onSubmit={async e => { if (await run(db.from('channels').insert(form(e)))) reload() }}>
+    <h1>Create your channel</h1><input name="name" placeholder="Channel name" minLength="3" maxLength="50" required />
+    <textarea name="about" placeholder="What is it about?" /><button>Create channel</button></form>
+  const submit = async e => {
+    const { file, title, description } = form(e)
+    if (!['video/mp4', 'video/webm'].includes(file.type) || file.size > 52428800) return alert('Choose an MP4 or WebM up to 50 MB.')
+    setBusy(true)
+    const path = `${me.id}/${crypto.randomUUID()}.${file.type.split('/')[1]}`
+    if (await run(db.storage.from('videos').upload(path, file, { cacheControl: '31536000' }))) {
+      if (await run(db.from('videos').insert({ channel_id: ch.id, title, description, path }))) go('/c/' + ch.id)
+      else await db.storage.from('videos').remove([path])
+    }
+    setBusy(false)
+  }
+  return <form onSubmit={submit}><h1>Upload to {ch.name}</h1>
+    <input name="file" type="file" accept="video/mp4,video/webm" required />
+    <input name="title" placeholder="Title" maxLength="100" required />
+    <textarea name="description" placeholder="Description" />
+    <button disabled={busy}>{busy ? 'Uploading…' : 'Upload video'}</button></form>
+}
+
+function Sub({ id, me }) {
+  const [s, reload] = useData(async () => ({
+    n: (await db.rpc('sub_count', { c: id })).data,
+    mine: me && await one(db.from('subscriptions').select('*').match({ channel_id: id, user_id: me.id }))
+  }), id + me?.id)
+  const toggle = async () => {
+    if (!me) return go('/login')
+    await run(s.mine ? db.from('subscriptions').delete().match({ channel_id: id, user_id: me.id }) : db.from('subscriptions').insert({ channel_id: id }))
+    reload()
+  }
+  return s ? <button onClick={toggle}>{s.mine ? 'Subscribed' : 'Subscribe'} ({s.n})</button> : null
+}
+
+function Watch({ id, me, admin }) {
+  const [d, reload] = useData(async () => {
+    const v = await one(db.from('feed').select('*').eq('id', id))
+    if (!v) return null
+    return { v, c: await one(db.from('channels').select('*').eq('id', v.channel_id)),
+      comments: await rows(db.from('comments').select('*,profiles(username)').eq('video_id', id).order('created_at', { ascending: false })),
+      liked: me && await one(db.from('likes').select('*').match({ video_id: id, user_id: me.id })) }
+  }, id + me?.id)
+  const [seen, setSeen] = useState(false)
+  if (d === undefined) return <p>Loading…</p>
+  if (!d) return <p>This video isn’t available.</p>
+  const { v, c, comments, liked } = d
+  const act = async q => { if (!me) return go('/login'); if (await run(q())) reload() }
+  const remove = async () => {
+    if (!confirm('Delete this video for good?')) return
+    if (await run(db.storage.from('videos').remove([v.path])) && await run(db.from('videos').delete().eq('id', id))) go('/')
+  }
+  return <article className="watch">
+    <video src={url(v.path)} controls playsInline onPlay={() => { if (!seen) { setSeen(true); db.rpc('add_view', { v: id }).then() } }} />
+    <h1>{v.title}</h1><p><a href={'#/c/' + c.id}>{c.name}</a>, {v.views} views</p>
+    <div className="row"><Sub id={c.id} me={me} />
+      <button onClick={() => act(() => liked ? db.from('likes').delete().match({ video_id: id, user_id: me.id }) : db.from('likes').insert({ video_id: id }))}>{liked ? 'Liked' : 'Like'} ({v.likes})</button>
+      <button className="plain" onClick={() => { const reason = prompt('Why are you reporting this video?'); if (reason) act(() => db.from('reports').insert({ video_id: id, reason })) }}>Report</button>
+      {(admin || c.owner === me?.id) && <button className="plain" onClick={remove}>Delete</button>}</div>
+    <p>{v.description}</p><h2>Comments</h2>
+    <form onSubmit={e => { const el = e.target, f = form(e); act(() => db.from('comments').insert({ video_id: id, ...f })).then(() => el.reset()) }}>
+      <input name="body" placeholder="Add a comment" maxLength="1000" required /><button>Post comment</button></form>
+    {comments.map(m => <p key={m.id}><a href={'#/u/' + m.user_id}>{m.profiles.username}</a>: {m.body}
+      {(admin || m.user_id === me?.id) && <button className="plain" onClick={() => act(() => db.from('comments').delete().eq('id', m.id))}>Delete</button>}</p>)}
+  </article>
+}
+
+function Channel({ id, me }) {
+  const [c] = useData(() => one(db.from('channels').select('*').eq('id', id)), id)
+  if (!c) return <p>{c === null ? 'Channel not found.' : 'Loading…'}</p>
+  return <><h1>{c.name}</h1><p>{c.about}</p><Sub id={id} me={me} />
+    <Grid id={id} q={q => q.eq('channel_id', id).order('created_at', { ascending: false })} /></>
+}
+
+function Profile({ id, me }) {
+  const [d, reload] = useData(async () => ({
+    p: await one(db.from('profiles').select('*').eq('id', id)),
+    c: await one(db.from('channels').select('*').eq('owner', id)),
+    subs: me?.id === id ? await rows(db.from('subscriptions').select('channels(id,name)').eq('user_id', id)) : []
+  }), id + me?.id)
+  if (!d?.p) return <p>Loading…</p>
+  const { p, c, subs } = d
+  return <><h1>{p.username}</h1><p>{p.bio}</p>{c && <p><a href={'#/c/' + c.id}>Visit channel: {c.name}</a></p>}
+    {me?.id === id && <><form onSubmit={async e => { if (await run(db.from('profiles').update(form(e)).eq('id', id))) reload() }}>
+      <input name="username" defaultValue={p.username} minLength="3" maxLength="30" required />
+      <textarea name="bio" defaultValue={p.bio} maxLength="300" placeholder="About you" /><button>Save profile</button></form>
+      <h2>Your subscriptions</h2>{subs.map(s => <p key={s.channels.id}><a href={'#/c/' + s.channels.id}>{s.channels.name}</a></p>)}
+      <button onClick={() => db.auth.signOut().then(() => go('/'))}>Log out</button></>}</>
+}
+
+function Admin() {
+  const [d, reload] = useData(async () => ({
+    reports: await rows(db.from('reports').select('*,videos(title,hidden)').eq('resolved', false)),
+    users: await rows(db.from('profiles').select('*').order('username').limit(100)),
+    videos: await rows(db.from('videos').select('*').order('created_at', { ascending: false }).limit(100))
+  }), 'admin')
+  if (!d) return <p>Loading…</p>
+  const mod = async (kind, target, val) => { if (await run(db.rpc('moderate', { kind, target, val }))) reload() }
+  return <><h1>Admin</h1><p>{d.reports.length} open reports, {d.users.length} users, {d.videos.length} videos (lists show up to 100)</p>
+    <h2>Reports</h2>{d.reports.map(r => <div className="row" key={r.id}><a href={'#/v/' + r.video_id}>{r.videos.title}</a><span>{r.reason}</span>
+      <button onClick={() => mod('video', r.video_id, true)}>Hide video</button><button className="plain" onClick={() => mod('report', r.id, true)}>Close report</button></div>)}
+    <h2>Videos</h2>{d.videos.map(v => <div className="row" key={v.id}><a href={'#/v/' + v.id}>{v.title}</a><button className="plain" onClick={() => mod('video', v.id, !v.hidden)}>{v.hidden ? 'Restore' : 'Hide'}</button></div>)}
+    <h2>Users</h2>{d.users.map(u => <div className="row" key={u.id}><a href={'#/u/' + u.id}>{u.username}</a>{!u.is_admin && <button className="plain" onClick={() => mod('user', u.id, !u.banned)}>{u.banned ? 'Unban' : 'Ban'}</button>}</div>)}</>
+}
+
+export default function App() {
+  const [hash, setHash] = useState(location.hash), [me, setMe] = useState()
+  useEffect(() => {
+    const f = () => setHash(location.hash); addEventListener('hashchange', f)
+    const { data } = db.auth.onAuthStateChange((_, s) => setMe(s?.user ?? null))
+    return () => { removeEventListener('hashchange', f); data.subscription.unsubscribe() }
+  }, [])
+  const [profile] = useData(async () => me ? one(db.from('profiles').select('*').eq('id', me.id)) : null, me?.id)
+  const [, page = '', arg = ''] = hash.split('/'), admin = profile?.is_admin
+  let view
+  if (page === 'v') view = <Watch key={arg} id={arg} me={me} admin={admin} />
+  else if (page === 'c') view = <Channel key={arg} id={arg} me={me} />
+  else if (page === 'u') view = <Profile key={arg} id={arg} me={me} />
+  else if (page === 'login') view = <Auth />
+  else if (page === 'upload') view = me ? <Upload me={me} /> : <Auth />
+  else if (page === 'admin') view = admin ? <Admin /> : <p>Admins only.</p>
+  else if (page === 'trending') view = <><h1>Trending</h1><Grid key="t" id="t" q={q => q.order('score', { ascending: false })} /></>
+  else {
+    const s = page === 'search' ? decodeURIComponent(arg) : ''
+    view = <><h1>{s ? `Results for “${s}”` : 'Latest videos'}</h1><Grid key={'h' + s} id={s} q={q => (s ? q.ilike('title', `%${s}%`) : q).order('created_at', { ascending: false })} /></>
+  }
+  return <><header><a href="#/" className="logo">NextTube</a>
+    <form onSubmit={e => go('/search/' + encodeURIComponent(form(e).s))}><input name="s" placeholder="Search videos" /></form>
+    <nav><a href="#/trending">Trending</a><a href="#/upload">Upload</a>{admin && <a href="#/admin">Admin</a>}
+      <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header><main>{view}</main></>
+}
