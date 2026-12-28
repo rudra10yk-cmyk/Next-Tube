@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
-const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+const db = createClient('https://lzasxptjduyttmpkpupz.supabase.co','sb_publishable_uSv1zuuNuA1i1-v38cWycA_hxyueq1A')
 const url = p => db.storage.from('videos').getPublicUrl(p).data.publicUrl
 const go = h => { location.hash = h }
 const run = async q => { const r = await q; if (r.error) alert(r.error.message); return !r.error }
