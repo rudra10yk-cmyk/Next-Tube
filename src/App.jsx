@@ -46,6 +46,23 @@ function Privacy() {
     <p>For any question about this policy, contact the NextTube owner through the channel page.</p></article>
 }
 
+function Settings({ me, dark, setDark }) {
+  const [p, reload] = useData(() => one(db.from('profiles').select('*').eq('id', me.id)), me.id)
+  if (!p) return <p>Loading…</p>
+  return <><h1>⚙️ Settings</h1>
+    <h2>Profile</h2>
+    <form onSubmit={async e => { if (await run(db.from('profiles').update(form(e)).eq('id', me.id))) { reload(); alert('Save ho gaya') } }}>
+      <label>Naam<input name="username" defaultValue={p.username} minLength="3" maxLength="30" required /></label>
+      <label>Bio<textarea name="bio" defaultValue={p.bio} maxLength="300" placeholder="Apne baare me likho" /></label>
+      <button>Save karo</button></form>
+    <h2>Dikhawat</h2>
+    <p><button className="plain" onClick={() => setDark(!dark)}>{dark ? '☀️ Light mode karo' : '🌙 Dark mode karo'}</button></p>
+    <h2>Account</h2>
+    <p>Email: {me.email}</p>
+    <p><a href="#/privacy">Privacy Policy</a></p>
+    <p><button onClick={() => db.auth.signOut().then(() => go('/'))}>Log out</button></p></>
+}
+
 function Auth() {
   const [join, setJoin] = useState(false)
   const submit = async e => {
@@ -216,6 +233,7 @@ export default function App() {
   else if (page === 'u') view = <Profile key={arg} id={arg} me={me} />
   else if (page === 'login') view = <Auth />
   else if (page === 'privacy') view = <Privacy />
+  else if (page === 'settings') view = me ? <Settings me={me} dark={dark} setDark={setDark} /> : <Auth />
   else if (page === 'upload') view = me ? <Upload me={me} /> : <Auth />
   else if (page === 'admin') view = admin ? <Admin /> : <p>Admins only.</p>
   else if (page === 'shorts') view = <><h1>Shorts</h1><Grid key="sh" id="sh" shorts q={q => q.eq('is_short', true).order('created_at', { ascending: false })} /></>
@@ -232,6 +250,7 @@ export default function App() {
     <form onSubmit={e => go('/search/' + encodeURIComponent(form(e).s))}><input name="s" placeholder="Search videos" /></form>
     <nav><a href="#/">Home</a><a href="#/shorts">Shorts</a><a href="#/subs">Subscriptions</a><a href="#/trending">Trending</a><a href="#/upload">Upload</a>{admin && <a href="#/admin">Admin</a>}
       <button className="plain" onClick={() => setDark(!dark)}>{dark ? '☀️' : '🌙'}</button>
+      <a href="#/settings">⚙️ Settings</a>
       <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header>
     <main>{view}</main>
     <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/privacy">Privacy Policy</a></footer></>
