@@ -8,3 +8,4 @@ button{width:auto;background:#17142f;color:#fff;cursor:pointer}button.plain{back
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px 16px;margin-top:16px}
 .card{display:grid;text-decoration:none;color:inherit}video{width:100%;aspect-ratio:16/9;background:#17142f;border-radius:14px 14px 14px 0}
 .watch{max-width:860px;margin:auto}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;overflow-wrap:anywhere}
+.logo-img{width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-right:8px;object-fit:cover}
