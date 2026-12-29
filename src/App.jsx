@@ -267,5 +267,11 @@ export default function App() {
       <a href="#/settings">⚙️ Settings</a>
       <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header>
     <main>{view}</main>
-    <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/about">About</a>{' · '}<a href="#/about">Contact</a>{' · '}<a href="#/privacy">Privacy Policy</a></footer></>
-}
+    <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/about">About</a>{' · '}<a href="#/about">Contact</a>{' · '}<a href="#/privacy">Privacy Policy</a></footer>
+  <nav className="bottomnav">
+  <a href="#/">🏠<small>Home</small></a>
+  <a href="#/shorts">⚡<small>Shorts</small></a>
+  <a href="#/upload" className="plus">＋</a>
+  <a href="#/subs">📺<small>Subs</small></a>
+  <a href={me ? '#/u/' + me.id : '#/login'}>👤<small>You</small></a>
+</nav></>}
