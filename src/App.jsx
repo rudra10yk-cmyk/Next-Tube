@@ -167,7 +167,7 @@ export default function App() {
     const s = page === 'search' ? decodeURIComponent(arg) : ''
     view = <><h1>{s ? `Results for “${s}”` : 'Latest videos'}</h1><Grid key={'h' + s} id={s} q={q => (s ? q.ilike('title', `%${s}%`) : q).order('created_at', { ascending: false })} /></>
   }
-  return <><header><a href="#/" className="logo">NextTube</a>
+  return <><header><a href="#/" className="logo"><img src="https://raw.githubusercontent.com/rudra10yk-cmyk/Next-Tube/main/logo.png" alt="" className="logo-img" />NextTube</a>
     <form onSubmit={e => go('/search/' + encodeURIComponent(form(e).s))}><input name="s" placeholder="Search videos" /></form>
     <nav><a href="#/trending">Trending</a><a href="#/upload">Upload</a>{admin && <a href="#/admin">Admin</a>}
       <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header><main>{view}</main></>
