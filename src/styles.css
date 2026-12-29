@@ -1,11 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap');
-*{box-sizing:border-box}body{margin:0;background:#f5f4fb;color:#17142f;font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
-a{color:#3b30d0}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;background:#3b30d0}
-header a{color:#fff;text-decoration:none}.logo{font-size:26px;font-weight:700;color:#ffc43d!important}header form{flex:1;min-width:180px;margin:0}nav{display:flex;gap:14px}
-main{max-width:1100px;margin:auto;padding:16px}form{display:grid;gap:10px;max-width:480px;margin-bottom:16px}
-input,textarea,button{font:inherit;padding:10px 14px;border:1px solid #bbb7dd;border-radius:8px;width:100%}
-button{width:auto;background:#17142f;color:#fff;cursor:pointer}button.plain{background:none;color:#3b30d0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px 16px;margin-top:16px}
-.card{display:grid;text-decoration:none;color:inherit}video{width:100%;aspect-ratio:16/9;background:#17142f;border-radius:14px 14px 14px 0}
-.watch{max-width:860px;margin:auto}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0;overflow-wrap:anywhere}
-.logo-img{width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-right:8px;object-fit:cover}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #fff; color: #0f0f0f; }
+a { color: #0f0f0f; text-decoration: none; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 16px; position: sticky; top: 0; background: #fff; z-index: 5; }
+.logo { font-size: 22px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
+.logo-img { width: 34px; height: 34px; object-fit: contain; }
+header form { flex: 1; min-width: 180px; }
+header input { width: 100%; padding: 10px 16px; border: 1px solid #ccc; border-radius: 24px; font-size: 16px; }
+nav { display: flex; gap: 14px; flex-wrap: wrap; }
+nav a { font-weight: bold; }
+main { padding: 16px; max-width: 1400px; margin: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px 16px; }
+.card video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #000; display: block; }
+.card b { display: block; margin-top: 8px; }
+.card small { color: #606060; }
+.grid.shorts { grid-template-columns: repeat(auto-fill, minmax(160px, 200px)); }
+.grid.shorts .card video { aspect-ratio: 9 / 16; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+.row a { background: #f2f2f2; padding: 7px 12px; border-radius: 8px; font-weight: bold; }
+button { background: #0f0f0f; color: #fff; border: 0; padding: 10px 16px; border-radius: 24px; font-weight: bold; cursor: pointer; }
+button.plain { background: #f2f2f2; color: #0f0f0f; }
+form input, form textarea, form select { display: block; width: 100%; max-width: 520px; padding: 11px; margin: 10px 0; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; }
+form label input { display: inline; width: auto; }
+.watch video { width: 100%; max-height: 75vh; background: #000; border-radius: 12px; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .grid.shorts { grid-template-columns: repeat(2, 1fr); } }
