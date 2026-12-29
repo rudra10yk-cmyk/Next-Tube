@@ -162,6 +162,7 @@ function Watch({ id, me, admin }) {
     <div className="row"><Sub id={c.id} me={me} />
       <button onClick={like}>{liked ? '👍 Liked' : '👍 Like'} ({v.likes})</button>
       <button onClick={dislike}>{disliked ? '👎 Disliked' : '👎 Dislike'} ({v.dislikes})</button>
+      <button className="plain" onClick={() => { navigator.clipboard.writeText(location.href); alert('Link copy ho gaya, kahin bhi bhej do') }}>🔗 Share</button>
       <button className="plain" onClick={() => { const reason = prompt('Why are you reporting this video?'); if (reason) act(() => db.from('reports').insert({ video_id: id, reason })) }}>Report</button>
       {(admin || c.owner === me?.id) && <button className="plain" onClick={remove}>Delete</button>}</div>
     <p>{v.description}</p><h2>Comments</h2>
