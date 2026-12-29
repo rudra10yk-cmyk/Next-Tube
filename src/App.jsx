@@ -109,9 +109,10 @@ function Watch({ id, me, admin }) {
     if (!confirm('Delete this video for good?')) return
     if (await run(db.storage.from('videos').remove([v.path])) && await run(db.from('videos').delete().eq('id', id))) go('/')
   }
-  return <article className="watch">
+  return <div className="watch-layout"><article className="watch">
     <video src={url(v.path)} controls playsInline onPlay={() => { if (!seen) { setSeen(true); db.rpc('add_view', { v: id }).then() } }} />
-    <h1>{v.title}</h1><p><a href={'#/c/' + c.id}>{c.name}</a>, {v.views} views</p>
+    <h1>{v.title}</h1>
+    <p className="row">{c.avatar_url && <img src={c.avatar_url} alt="" className="avatar" />}<a href={'#/c/' + c.id}><b>{c.name}</b></a><span>{v.views} views</span></p>
     <div className="row"><Sub id={c.id} me={me} />
       <button onClick={like}>{liked ? '👍 Liked' : '👍 Like'} ({v.likes})</button>
       <button onClick={dislike}>{disliked ? '👎 Disliked' : '👎 Dislike'} ({v.dislikes})</button>
@@ -123,12 +124,23 @@ function Watch({ id, me, admin }) {
     {comments.map(m => <p key={m.id}><a href={'#/u/' + m.user_id}>{m.profiles.username}</a>: {m.body}
       {(admin || m.user_id === me?.id) && <button className="plain" onClick={() => act(() => db.from('comments').delete().eq('id', m.id))}>Delete</button>}</p>)}
   </article>
+  <aside><h2>Dusre video</h2><Grid id={'rel' + id} q={q => q.neq('id', id).eq('is_short', false).order('created_at', { ascending: false })} /></aside></div>
 }
 
 function Channel({ id, me }) {
-  const [c] = useData(() => one(db.from('channels').select('*').eq('id', id)), id)
+  const [c, reload] = useData(() => one(db.from('channels').select('*').eq('id', id)), id)
   if (!c) return <p>{c === null ? 'Channel not found.' : 'Loading…'}</p>
-  return <><h1>{c.name}</h1><p>{c.about}</p><Sub id={id} me={me} />
+  const photo = async e => {
+    const file = e.target.files[0]
+    if (!file) return
+    const path = `${me.id}/avatar-${Date.now()}.${file.name.split('.').pop()}`
+    if (await run(db.storage.from('videos').upload(path, file))) {
+      if (await run(db.from('channels').update({ avatar_url: url(path) }).eq('id', id))) reload()
+    }
+  }
+  return <>{c.avatar_url && <img src={c.avatar_url} alt="" className="avatar big" />}
+    <h1>{c.name}</h1><p>{c.about}</p><Sub id={id} me={me} />
+    {me?.id === c.owner && <p><label>Channel photo badlo: <input type="file" accept="image/*" onChange={photo} /></label></p>}
     <Grid id={id} q={q => q.eq('channel_id', id).order('created_at', { ascending: false })} /></>
 }
 
@@ -172,6 +184,8 @@ function Admin() {
 
 export default function App() {
   const [hash, setHash] = useState(location.hash), [me, setMe] = useState()
+  const [dark, setDark] = useState(localStorage.dark === '1')
+  useEffect(() => { document.body.classList.toggle('dark', dark); localStorage.dark = dark ? '1' : '0' }, [dark])
   useEffect(() => {
     const f = () => setHash(location.hash); addEventListener('hashchange', f)
     const { data } = db.auth.onAuthStateChange((_, s) => setMe(s?.user ?? null))
@@ -199,5 +213,6 @@ export default function App() {
   return <><header><a href="#/" className="logo"><img src="https://raw.githubusercontent.com/rudra10yk-cmyk/Next-Tube/main/logo.png" alt="" className="logo-img" />NextTube</a>
     <form onSubmit={e => go('/search/' + encodeURIComponent(form(e).s))}><input name="s" placeholder="Search videos" /></form>
     <nav><a href="#/">Home</a><a href="#/shorts">Shorts</a><a href="#/subs">Subscriptions</a><a href="#/trending">Trending</a><a href="#/upload">Upload</a>{admin && <a href="#/admin">Admin</a>}
+      <button className="plain" onClick={() => setDark(!dark)}>{dark ? '☀️' : '🌙'}</button>
       <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header><main>{view}</main></>
 }
