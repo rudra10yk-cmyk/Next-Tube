@@ -29,6 +29,23 @@ function Cats() {
   return <div className="row"><a href="#/">All</a>{CATS.map(c => <a key={c} href={'#/cat/' + c}>{c}</a>)}</div>
 }
 
+function Privacy() {
+  return <article><h1>Privacy Policy</h1>
+    <p>NextTube is a video sharing website. This page explains what information we collect and how we use it.</p>
+    <h2>Information we collect</h2>
+    <p>When you create an account, we collect your email address and the username you choose. When you upload a video, comment, like a video, or subscribe to a channel, we store that activity so the website can work.</p>
+    <h2>How we use it</h2>
+    <p>We use this information only to run NextTube: to show your videos and comments, count views and likes, and keep your account secure. We do not sell your personal information to anyone.</p>
+    <h2>Cookies and local storage</h2>
+    <p>NextTube uses your browser storage to keep you logged in and to remember settings like dark mode. Advertising partners, if ads are shown in future, may use cookies to show relevant ads. You can turn off cookies in your browser settings.</p>
+    <h2>Your content</h2>
+    <p>Videos and comments you post are public and can be seen by anyone. Do not upload videos that belong to someone else. We may remove content that breaks the law or harms others.</p>
+    <h2>Deleting your data</h2>
+    <p>You can delete your own videos and comments at any time. To delete your account and its data, contact us and we will remove it.</p>
+    <h2>Contact</h2>
+    <p>For any question about this policy, contact the NextTube owner through the channel page.</p></article>
+}
+
 function Auth() {
   const [join, setJoin] = useState(false)
   const submit = async e => {
@@ -198,6 +215,7 @@ export default function App() {
   else if (page === 'c') view = <Channel key={arg} id={arg} me={me} />
   else if (page === 'u') view = <Profile key={arg} id={arg} me={me} />
   else if (page === 'login') view = <Auth />
+  else if (page === 'privacy') view = <Privacy />
   else if (page === 'upload') view = me ? <Upload me={me} /> : <Auth />
   else if (page === 'admin') view = admin ? <Admin /> : <p>Admins only.</p>
   else if (page === 'shorts') view = <><h1>Shorts</h1><Grid key="sh" id="sh" shorts q={q => q.eq('is_short', true).order('created_at', { ascending: false })} /></>
@@ -214,5 +232,7 @@ export default function App() {
     <form onSubmit={e => go('/search/' + encodeURIComponent(form(e).s))}><input name="s" placeholder="Search videos" /></form>
     <nav><a href="#/">Home</a><a href="#/shorts">Shorts</a><a href="#/subs">Subscriptions</a><a href="#/trending">Trending</a><a href="#/upload">Upload</a>{admin && <a href="#/admin">Admin</a>}
       <button className="plain" onClick={() => setDark(!dark)}>{dark ? '☀️' : '🌙'}</button>
-      <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header><main>{view}</main></>
+      <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header>
+    <main>{view}</main>
+    <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/privacy">Privacy Policy</a></footer></>
 }
