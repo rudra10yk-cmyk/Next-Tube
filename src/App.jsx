@@ -46,6 +46,18 @@ function Privacy() {
     <p>For any question about this policy, contact the NextTube owner through the channel page.</p></article>
 }
 
+function About() {
+  return <article><h1>About NextTube</h1>
+    <p>NextTube ek video sharing website hai jahan koi bhi apna channel bana kar video aur Shorts daal sakta hai, dusron ke video dekh sakta hai, like, dislike aur comment kar sakta hai, aur apne pasandeeda channel ko subscribe kar sakta hai.</p>
+    <p>Hamara maksad hai ki har creator ko apni baat, apna talent aur apni kahani duniya tak pahunchane ka aasan mauka mile.</p>
+    <h2>NextTube par kya kar sakte ho</h2>
+    <p>Video aur Shorts upload karo, Music, Gaming, Comedy, Education, News aur Sports jaise topic ke video dekho, Trending page par sabse zyada dekhe jaane wale video pao, aur dark mode me aaram se dekho.</p>
+    <h2>Contact</h2>
+    <p>Koi sawal, sujhav ya shikayat ho to hamein email karo:</p>
+    <p><a href="mailto:rudra11yk@gmail.com">rudra11yk@gmail.com</a></p>
+    <p>Agar kisi video par aapatti hai, to us video ke neeche diye gaye <b>Report</b> button se hamein batao, hum use jald dekhenge.</p></article>
+}
+
 function Settings({ me, dark, setDark }) {
   const [p, reload] = useData(() => one(db.from('profiles').select('*').eq('id', me.id)), me.id)
   if (!p) return <p>Loading…</p>
@@ -233,6 +245,7 @@ export default function App() {
   else if (page === 'u') view = <Profile key={arg} id={arg} me={me} />
   else if (page === 'login') view = <Auth />
   else if (page === 'privacy') view = <Privacy />
+  else if (page === 'about') view = <About />
   else if (page === 'settings') view = me ? <Settings me={me} dark={dark} setDark={setDark} /> : <Auth />
   else if (page === 'upload') view = me ? <Upload me={me} /> : <Auth />
   else if (page === 'admin') view = admin ? <Admin /> : <p>Admins only.</p>
@@ -253,5 +266,5 @@ export default function App() {
       <a href="#/settings">⚙️ Settings</a>
       <a href={me ? '#/u/' + me.id : '#/login'}>{me ? 'Profile' : 'Log in'}</a></nav></header>
     <main>{view}</main>
-    <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/privacy">Privacy Policy</a></footer></>
+    <footer style={{ padding: '24px 16px', textAlign: 'center' }}><a href="#/about">About</a>{' · '}<a href="#/about">Contact</a>{' · '}<a href="#/privacy">Privacy Policy</a></footer></>
 }
